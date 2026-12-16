@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Launchpad Ammo — Create LAMO token</title>
+<title>Launchpad Ammo — Initial buy LAMO</title>
 <style>
   *{box-sizing:border-box}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0d0f14;color:#e8eaf0;padding:20px 16px 40px}
@@ -15,136 +15,116 @@
   td{padding:7px 0;border-bottom:1px solid #222836;vertical-align:top}
   td:first-child{color:#9aa3b5;width:42%}
   .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;word-break:break-all}
-  button{width:100%;padding:16px;font-size:17px;font-weight:600;border:0;border-radius:12px;background:#d4a843;color:#14100a;cursor:pointer}
+  button{width:100%;padding:16px;font-size:17px;font-weight:600;border:0;border-radius:12px;background:#d4a843;color:#14100a;cursor:pointer;margin-top:12px}
   button:disabled{opacity:.45;cursor:not-allowed}
   #status{margin-top:16px;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
   .ok{color:#5fd68a}.err{color:#ff7a7a}.warn{color:#f2c94c}
-  #copyBtn{display:none;margin-top:10px;background:#262c3a;color:#e8eaf0;font-size:15px;padding:12px}
+  .copyBtn{display:none;background:#262c3a;color:#e8eaf0;font-size:15px;padding:12px}
   .note{color:#9aa3b5;font-size:13px;margin-top:16px;line-height:1.5}
 </style>
 </head>
 <body>
 <div class="card">
-  <h1>Launchpad Ammo — Create LAMO</h1>
-  <p class="sub">One transaction on GIWA Sepolia testnet. Value 0 ETH. Gas only (~0.0000014 test ETH).</p>
+  <h1>Launchpad Ammo — Initial buy LAMO</h1>
+  <p class="sub">Three transactions on GIWA Sepolia testnet, in order. Total spend 0.002 test ETH + tiny gas.</p>
   <img class="logo" src="token-lamo/logo.png" alt="LAMO logo">
   <table>
     <tr><td>Network</td><td>GIWA Sepolia (chain 91342)</td></tr>
-    <tr><td>Contract (Factory)</td><td class="mono">0x35353a2Dab7426EcCAe6f5FB267702a542ab68fA</td></tr>
-    <tr><td>Function</td><td>createLaunch</td></tr>
-    <tr><td>Creator (must match)</td><td class="mono">0x0ee4f619c0Dd2634b2A2A9c8Bd22e78024e94792</td></tr>
-    <tr><td>Token name</td><td>Launchpad Ammo</td></tr>
-    <tr><td>Symbol</td><td>LAMO</td></tr>
-    <tr><td>Description</td><td>test token</td></tr>
-    <tr><td>Metadata URI</td><td class="mono">https://pangtat40.github.io/launchpad-ammo-sign/token-lamo/metadata.json</td></tr>
-    <tr><td>Config</td><td>212 (supply 1,000,000,000 @ 9 decimals, graduation 6.5 WETH, Concentrated, fee 1% split 50/50, creation fee 0)</td></tr>
-    <tr><td>Value</td><td>0 ETH</td></tr>
+    <tr><td>Token</td><td>Launchpad Ammo (LAMO)</td></tr>
+    <tr><td>Token contract</td><td class="mono">0xdc4b14695845a0Cc741276176d3a24Ed0AAed0e3</td></tr>
+    <tr><td>Curve contract</td><td class="mono">0xBE9432B6c1a2aFC9961870C0804B0923f94a6537</td></tr>
+    <tr><td>Buyer (must match)</td><td class="mono">0x0ee4f619c0Dd2634b2A2A9c8Bd22e78024e94792</td></tr>
+    <tr><td>You spend</td><td>0.002 ETH (wrapped to WETH in step 1)</td></tr>
+    <tr><td>Fee</td><td>1% (0.00002 WETH, included)</td></tr>
+    <tr><td>Expected receive</td><td>≈ 1,975,705.94 LAMO (quote at preparation)</td></tr>
+    <tr><td>Minimum receive</td><td>1,955,948.88 LAMO (1% slippage protection — buy reverts below this)</td></tr>
+    <tr><td>Step 1</td><td>Wrap 0.002 ETH → WETH (value 0.002 ETH to WETH contract)</td></tr>
+    <tr><td>Step 2</td><td>Approve exactly 0.002 WETH to the curve (value 0)</td></tr>
+    <tr><td>Step 3</td><td>Buy LAMO on the curve (value 0)</td></tr>
   </table>
-  <button id="signBtn">Connect &amp; create LAMO token</button>
+  <button id="btn1">Step 1 — Wrap 0.002 ETH</button>
+  <button class="copyBtn" id="copy1">Copy step 1 tx hash</button>
+  <button id="btn2" disabled>Step 2 — Approve 0.002 WETH</button>
+  <button class="copyBtn" id="copy2">Copy step 2 tx hash</button>
+  <button id="btn3" disabled>Step 3 — Buy LAMO</button>
+  <button class="copyBtn" id="copy3">Copy step 3 tx hash</button>
   <div id="status"></div>
-  <button id="copyBtn">Copy tx hash</button>
-  <p class="note">Open this page inside your wallet's dApp browser (OKX Wallet or MetaMask). This page sends exactly one transaction — the createLaunch call above — and nothing else. It never asks for a private key or seed phrase. The initial buy (0.002 ETH testnet) is a separate step after creation. After signing, send the tx hash back in chat for verification.</p>
+  <p class="note">Open this page inside your wallet's dApp browser (OKX Wallet or MetaMask). Do the steps in order and wait a few seconds between them so each transaction confirms. This page sends only the three transactions above and never asks for a private key or seed phrase. After step 3, send the tx hashes back in chat for verification.</p>
 </div>
 <script>
 (function(){
   var EXPECTED = "0x0ee4f619c0dd2634b2a2a9c8bd22e78024e94792";
-  var TO = "0x35353a2Dab7426EcCAe6f5FB267702a542ab68fA";
+  var FROM = "0x0ee4f619c0Dd2634b2A2A9c8Bd22e78024e94792";
   var CHAIN_ID = "0x164ce"; // 91342
-  var CALLDATA = "0xc0c10d20000000000000000000000000000000000000000000000000000000000000008000000000000000000000000000000000000000000000000000000000000000c0000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000d4000000000000000000000000000000000000000000000000000000000000000e4c61756e636870616420416d6d6f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000044c414d4f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004868747470733a2f2f70616e6774617434302e6769746875622e696f2f6c61756e63687061642d616d6d6f2d7369676e2f746f6b656e2d6c616d6f2f6d657461646174612e6a736f6e000000000000000000000000000000000000000000000000";
-  var btn = document.getElementById("signBtn");
+  var STEPS = [
+    { btn:"btn1", copy:"copy1", label:"Step 1 — Wrap 0.002 ETH",
+      to:"0x4200000000000000000000000000000000000006", value:"0x71afd498d0000",
+      data:"0xd0e30db0", gas:"0x186a0" },
+    { btn:"btn2", copy:"copy2", label:"Step 2 — Approve 0.002 WETH",
+      to:"0x4200000000000000000000000000000000000006", value:"0x0",
+      data:"0x095ea7b3000000000000000000000000be9432b6c1a2afc9961870c0804b0923f94a653700000000000000000000000000000000000000000000000000071afd498d0000", gas:"0x186a0" },
+    { btn:"btn3", copy:"copy3", label:"Step 3 — Buy LAMO",
+      to:"0xBE9432B6c1a2aFC9961870C0804B0923f94a6537", value:"0x0",
+      data:"0xe955c78600000000000000000000000000000000000000000000000000071afd498d00000000000000000000000000000000000000000000000000000006f2ecd638e362000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000ee4f619c0dd2634b2a2a9c8bd22e78024e94792000000000000000000000000000000000000000000000000000000006b49702e", gas:"0x927c0" }
+  ];
   var statusEl = document.getElementById("status");
-  var copyBtn = document.getElementById("copyBtn");
-  var txHash = "";
+  function setStatus(msg, cls){ statusEl.textContent = msg; statusEl.className = cls || ""; }
 
-  function setStatus(msg, cls){
-    statusEl.textContent = msg;
-    statusEl.className = cls || "";
+  async function ensureWallet(){
+    if (!window.ethereum) throw new Error("No wallet found. Open this page inside the OKX Wallet or MetaMask dApp browser.");
+    var accounts = await window.ethereum.request({ method:"eth_requestAccounts" });
+    var account = (accounts && accounts[0] || "").toLowerCase();
+    if (account !== EXPECTED) throw new Error("Wrong wallet connected: " + account + "\nMust be:\n" + FROM + "\nSwitch account, then try again. Nothing was sent.");
+    try {
+      await window.ethereum.request({ method:"wallet_switchEthereumChain", params:[{ chainId: CHAIN_ID }] });
+    } catch (e) {
+      if (e && e.code === 4902) {
+        await window.ethereum.request({ method:"wallet_addEthereumChain", params:[{
+          chainId: CHAIN_ID, chainName: "GIWA Sepolia",
+          nativeCurrency: { name:"Ether", symbol:"ETH", decimals:18 },
+          rpcUrls: ["https://sepolia-rpc.giwa.io"] }]});
+      } else throw e;
+    }
+    var chain = await window.ethereum.request({ method:"eth_chainId" });
+    if ((chain || "").toLowerCase() !== CHAIN_ID) throw new Error("Wallet is not on GIWA Sepolia (91342). Switch network manually. Nothing was sent.");
   }
 
-  copyBtn.addEventListener("click", function(){
-    if (!txHash) return;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(txHash).then(function(){
-        copyBtn.textContent = "Copied!";
-        setTimeout(function(){ copyBtn.textContent = "Copy tx hash"; }, 2000);
-      }, function(){ setStatus("Copy failed. Tx hash:\n" + txHash, "warn"); });
-    } else {
-      setStatus("Tx hash:\n" + txHash, "ok");
-    }
-  });
-
-  btn.addEventListener("click", async function(){
-    btn.disabled = true;
-    try {
-      if (!window.ethereum) {
-        setStatus("No wallet found in this browser. Open this page inside the OKX Wallet or MetaMask dApp browser, then tap the button again.", "err");
-        btn.disabled = false;
-        return;
-      }
-      setStatus("Connecting wallet…");
-      var accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
-      var account = (accounts && accounts[0] || "").toLowerCase();
-      if (!account) {
-        setStatus("No account returned by the wallet. Unlock the wallet and try again.", "err");
-        btn.disabled = false;
-        return;
-      }
-      if (account !== EXPECTED) {
-        setStatus("Wrong wallet connected:\n" + account + "\n\nThis token must be created by:\n0x0ee4f619c0Dd2634b2A2A9c8Bd22e78024e94792\n\nSwitch to that account in your wallet, then tap the button again. Nothing was sent.", "warn");
-        btn.disabled = false;
-        return;
-      }
-      setStatus("Wallet OK. Switching to GIWA Sepolia…");
+  STEPS.forEach(function(step, i){
+    var btn = document.getElementById(step.btn);
+    var copyBtn = document.getElementById(step.copy);
+    var hash = "";
+    copyBtn.addEventListener("click", function(){
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(hash).then(function(){
+          copyBtn.textContent = "Copied!";
+          setTimeout(function(){ copyBtn.textContent = "Copy step " + (i+1) + " tx hash"; }, 2000);
+        }, function(){ setStatus("Tx hash:\n" + hash, "warn"); });
+      } else setStatus("Tx hash:\n" + hash, "ok");
+    });
+    btn.addEventListener("click", async function(){
+      btn.disabled = true;
       try {
-        await window.ethereum.request({
-          method: "wallet_switchEthereumChain",
-          params: [{ chainId: CHAIN_ID }]
-        });
-      } catch (switchErr) {
-        if (switchErr && switchErr.code === 4902) {
-          await window.ethereum.request({
-            method: "wallet_addEthereumChain",
-            params: [{
-              chainId: CHAIN_ID,
-              chainName: "GIWA Sepolia",
-              nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
-              rpcUrls: ["https://sepolia-rpc.giwa.io"]
-            }]
-          });
+        setStatus(step.label + ": connecting wallet…");
+        await ensureWallet();
+        setStatus(step.label + ": confirm in your wallet…\nTo: " + step.to);
+        hash = await window.ethereum.request({ method:"eth_sendTransaction", params:[{
+          from: FROM, to: step.to, value: step.value, data: step.data,
+          gas: step.gas, gasPrice: "0x1e8480" }]});
+        copyBtn.style.display = "block";
+        btn.textContent = step.label + " — sent ✓";
+        if (i < 2) {
+          document.getElementById(STEPS[i+1].btn).disabled = false;
+          setStatus(step.label + " sent!\n\nTx hash:\n" + hash + "\n\nWait a few seconds for confirmation, then tap step " + (i+2) + ".", "ok");
         } else {
-          throw switchErr;
+          setStatus("Buy sent!\n\nTx hash:\n" + hash + "\n\nCopy all tx hashes and send them back in chat for verification. Expected ≈ 1,975,705.94 LAMO, minimum 1,955,948.88 LAMO.", "ok");
         }
-      }
-      var currentChain = await window.ethereum.request({ method: "eth_chainId" });
-      if ((currentChain || "").toLowerCase() !== CHAIN_ID) {
-        setStatus("Wallet is not on GIWA Sepolia (chain 91342). Switch network manually, then tap the button again. Nothing was sent.", "warn");
+      } catch (err) {
+        var msg = (err && err.message) ? err.message : String(err);
+        if (err && err.code === 4001) setStatus("You rejected the request in the wallet. Nothing was sent. Tap the button to try again.", "warn");
+        else setStatus("Error: " + msg + "\n\nCheck wallet activity before retrying this step.", "err");
         btn.disabled = false;
-        return;
       }
-      setStatus("Confirm the transaction in your wallet…\nTo: " + TO + "\nValue: 0 ETH\nCreate token: Launchpad Ammo (LAMO), config 212");
-      txHash = await window.ethereum.request({
-        method: "eth_sendTransaction",
-        params: [{
-          from: "0x0ee4f619c0Dd2634b2A2A9c8Bd22e78024e94792",
-          to: TO,
-          value: "0x0",
-          data: CALLDATA,
-          gas: "0x1b7740",
-          gasPrice: "0x1e8480"
-        }]
-      });
-      setStatus("Transaction sent!\n\nTx hash:\n" + txHash + "\n\nCopy it and send it back in chat for verification. Next step after verification: initial buy 0.002 ETH testnet.", "ok");
-      copyBtn.style.display = "block";
-      btn.textContent = "Done — transaction sent";
-    } catch (err) {
-      var msg = (err && err.message) ? err.message : String(err);
-      if (err && err.code === 4001) {
-        setStatus("You rejected the request in the wallet. Nothing was sent. Tap the button to try again.", "warn");
-      } else {
-        setStatus("Error: " + msg + "\n\nNothing may have been sent — check your wallet activity before retrying.", "err");
-      }
-      btn.disabled = false;
-    }
+    });
   });
 })();
 </script>
